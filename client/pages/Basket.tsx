@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useEffect, useRef } from "react";
+import { supabase } from "@/lib/supabaseClient";
 
 // Declare dataLayer for TypeScript
 declare global {
@@ -67,20 +68,20 @@ export default function Basket() {
       
       const checkOrderAndFireEvent = () => {
         // Check order status in database - same conditions as email trigger
-        supabase
+        Promise.resolve(supabase
           .from("orders")
           .select("id, status, order_id, customer_email")
           .eq("order_id", purchaseData.orderId)
           .eq("status", "completed")
-          .single()
+          .single())
           .then(({ data: order, error }) => {
             if (order && !error && order.customer_email) {
               // Order exists and is completed - now check if items exist (same as email check)
-              supabase
+              Promise.resolve(supabase
                 .from("order_items")
                 .select("id")
                 .eq("order_id", order.id)
-                .limit(1)
+                .limit(1))
                 .then(({ data: items, error: itemsError }) => {
                   // Only fire purchase event if order exists, is completed, has email, AND has items
                   // This matches EXACTLY when emails are sent in liqpay-callback.ts (line 451, 463)
@@ -139,140 +140,6 @@ export default function Basket() {
     navigate('/checkout');
     return;
 
-    try {
-      const amount = totalPrice;
-      if (amount <= 0) {
-        throw new Error(t('basket.error.orderAmount'));
-      }
-
-      // Generate unique order ID
-      const orderId = `cm-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      
-      // Create description from cart items
-      const description = items
-        .map((it) => `${it.name}${it.variant ? ` (${it.variant})` : ""} x${it.quantity}`)
-        .join(", ");
-
-      // Helper function to encode Unicode strings for btoa
-      const encodeForBtoa = (str: string): string => {
-        const encoder = new TextEncoder();
-        const uint8Array = encoder.encode(str);
-        let binaryString = '';
-        uint8Array.forEach(byte => {
-          binaryString += String.fromCharCode(byte);
-        });
-        return binaryString;
-      };
-
-      // Helper function to generate LiqPay signature
-      const generateSignature = async (data: string, privateKey: string): Promise<string> => {
-        // Create a simple string concatenation
-        const str = privateKey + data + privateKey;
-        
-        // Hash with SHA-1
-        const encoder = new TextEncoder();
-        const dataBytes = encoder.encode(str);
-        const hashBuffer = await crypto.subtle.digest('SHA-1', dataBytes);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        
-        // Convert to binary string for btoa
-        let binaryString = '';
-        hashArray.forEach(byte => {
-          binaryString += String.fromCharCode(byte);
-        });
-        
-        return btoa(binaryString);
-      };
-
-      // LiqPay configuration
-      const params = {
-        version: 3,
-        public_key: import.meta.env.VITE_LIQPAY_PUBLIC_KEY || "i93329818953",
-        action: "pay",
-        amount: Number(amount.toFixed(2)),
-        currency: "UAH",
-        description: `Замовлення ${orderId} — THE COFFEE MANIFEST`,
-        order_id: orderId,
-        result_url: `${window.location.origin}/basket?payment=return`,
-        language: "uk",
-        paytypes: "card",
-        sandbox: 1,
-        info: description,
-      };
-
-      // Encode params to base64
-      const jsonString = JSON.stringify(params);
-      const encodedString = encodeForBtoa(jsonString);
-      const data = btoa(encodedString);
-
-      // Get signature from server (or generate client-side fallback)
-      let signature = "";
-      const privateKey = import.meta.env.VITE_LIQPAY_PRIVATE_KEY || "sandbox_key";
-      
-      try {
-        const signatureResponse = await fetch('/api/liqpay-signature', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data }),
-        });
-
-        if (signatureResponse.ok) {
-          const result = await signatureResponse.json();
-          signature = result.signature;
-        } else {
-          console.warn("Could not get signature from server, generating client-side");
-          signature = await generateSignature(data, privateKey);
-        }
-      } catch (error) {
-        console.warn("Signature endpoint not available, generating client-side:", error);
-        signature = await generateSignature(data, privateKey);
-      }
-
-      // Log for debugging
-      console.log("LiqPay Data:", data);
-      console.log("LiqPay Signature:", signature);
-      console.log("Signature length:", signature.length);
-      
-      if (!signature || signature.trim() === '') {
-        const errorMsg = t('basket.error.signature');
-        console.error(errorMsg);
-        toast({ 
-          title: t('basket.error.payment'), 
-          description: errorMsg, 
-          variant: "destructive" as any 
-        });
-        return;
-      }
-      
-      // Create and submit LiqPay form
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = 'https://www.liqpay.ua/api/3/checkout';
-      form.style.display = 'none';
-      
-      const dataInput = document.createElement('input');
-      dataInput.type = 'hidden';
-      dataInput.name = 'data';
-      dataInput.value = data;
-      
-      const signatureInput = document.createElement('input');
-      signatureInput.type = 'hidden';
-      signatureInput.name = 'signature';
-      signatureInput.value = signature;
-      
-      form.appendChild(dataInput);
-      form.appendChild(signatureInput);
-      
-      document.body.appendChild(form);
-      form.submit();
-      
-    } catch (e: any) {
-      toast({ 
-        title: t('basket.error.payment'), 
-        description: e?.message || t('basket.error.paymentDesc'), 
-        variant: "destructive" as any 
-      });
-    }
   }
 
   return (

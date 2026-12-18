@@ -177,7 +177,6 @@ export const handler: Handler = async (event, context) => {
     console.log("Amount:", callbackData.amount);
     console.log("Currency:", callbackData.currency);
     console.log("Has Info:", !!callbackData.info);
-    console.log("Full callback data:", JSON.stringify(callbackData, null, 2));
     console.log("================================");
 
     const supabase = getSupabaseClient();
@@ -192,7 +191,8 @@ export const handler: Handler = async (event, context) => {
     // - "processing" = Payment is still processing
     
     // We ONLY save orders when status is "success" or "sandbox" (confirmed payment)
-    const isPaymentConfirmed = callbackData.status === "success" || callbackData.status === "sandbox";
+    const sandboxMode = process.env.VITE_LIQPAY_SANDBOX === "true";
+    const isPaymentConfirmed = callbackData.status === "success" || (sandboxMode && callbackData.status === "sandbox");
     
     console.log(`Payment verification for order ${callbackData.order_id}:`, {
       status: callbackData.status,
@@ -344,7 +344,6 @@ export const handler: Handler = async (event, context) => {
           shipping: orderData?.shipping?.method,
           payment: orderData?.payment?.method,
         });
-        console.log("Full order data:", JSON.stringify(orderData, null, 2));
 
         // Build shipping address (for backward compatibility)
         const shippingAddress = pendingOrder?.shipping_address || 

@@ -16,12 +16,6 @@
 # Redirect specific API endpoints to dedicated serverless functions
 [[redirects]]
   force = true
-  from = "/api/liqpay-signature"
-  status = 200
-  to = "/.netlify/functions/liqpay-signature"
-
-[[redirects]]
-  force = true
   from = "/api/orders/prepare"
   status = 200
   to = "/.netlify/functions/prepare-order"
@@ -39,31 +33,12 @@
   status = 200
   to = "/.netlify/functions/warehouses"
 
-[[redirects]]
-  force = true
-  from = "/api/orders/renumber"
-  status = 200
-  to = "/.netlify/functions/renumber-orders"
-
-[[redirects]]
-  force = true
-  from = "/api/orders/regenerate-ids"
-  status = 200
-  to = "/.netlify/functions/regenerate-order-ids"
-
 # Redirect all other API endpoints to Express wrapper function
 [[redirects]]
   force = true
   from = "/api/*"
   status = 200
   to = "/.netlify/functions/api/:splat"
-
-# Test endpoint to verify functions are working
-[[redirects]]
-  force = true
-  from = "/api/test"
-  status = 200
-  to = "/.netlify/functions/test-api"
 
 # Serve sitemap.xml via function to ensure correct content-type (application/xml)
 [[redirects]]
@@ -73,18 +48,6 @@
   to = "/.netlify/functions/sitemap"
 
 # Diagnostic endpoints
-[[redirects]]
-  force = true
-  from = "/.netlify/functions/env-check"
-  status = 200
-  to = "/.netlify/functions/env-check"
-
-[[redirects]]
-  force = true
-  from = "/.netlify/functions/compare-deployments"
-  status = 200
-  to = "/.netlify/functions/compare-deployments"
-
 # SPA fallback - MUST be last, after all API routes
 # This catches all other routes and serves index.html for client-side routing
 [[redirects]]

@@ -113,6 +113,21 @@ export const handler: Handler = async (event, context) => {
       };
     }
 
+    // Reject impossible prices/quantities (protects against tampered requests)
+    const badItem = items.find((it: any) =>
+      !Number.isFinite(Number(it?.price)) || Number(it.price) <= 0 ||
+      !Number.isInteger(Number(it?.quantity)) || Number(it.quantity) < 1 || Number(it.quantity) > 1000
+    );
+    const badShipping = shipping?.price !== undefined && shipping?.price !== null && shipping?.price !== "" &&
+      (!Number.isFinite(Number(shipping.price)) || Number(shipping.price) < 0);
+    if (badItem || badShipping) {
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+        body: JSON.stringify({ error: "Invalid order payload" }),
+      };
+    }
+
     const paymentMethod = payment?.method || "liqpay";
     const orderId = `${Date.now()}${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
 
