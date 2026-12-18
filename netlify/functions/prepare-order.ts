@@ -539,9 +539,8 @@ export const handler: Handler = async (event, context) => {
     let paytypes = "card";
     if (paymentMethod === "apple_pay") {
       paytypes = "applepay";
-    } else if (paymentMethod === "google_pay") {
-      paytypes = "googlepay";
     }
+    // Google Pay disabled: any google_pay request falls back to card
 
     // Get the origin/host from the request
     const host = event.headers["host"] || event.headers["x-forwarded-host"] || "localhost";

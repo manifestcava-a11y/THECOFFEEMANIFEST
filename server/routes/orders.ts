@@ -432,9 +432,8 @@ export const prepareOrder: RequestHandler = async (req, res) => {
     let paytypes = 'card';
     if (paymentMethod === 'apple_pay') {
       paytypes = 'applepay';
-    } else if (paymentMethod === 'google_pay') {
-      paytypes = 'googlepay';
     }
+    // Google Pay disabled: any google_pay request falls back to card
 
     // Store order data temporarily in Supabase pending_orders table
     // This allows us to retrieve it when payment is confirmed
